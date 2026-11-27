@@ -5,4 +5,7 @@ backend/data/
 e2e/test-results/
 e2e/playwright-report/
 *.log
+.env
+.env.*
+!.env.example
 .DS_Store

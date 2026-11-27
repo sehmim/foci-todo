@@ -1,6 +1,7 @@
 **/node_modules
 **/dist
 backend/data
+**/.env
 e2e/test-results
 e2e/playwright-report
 .git

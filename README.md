@@ -92,7 +92,16 @@ docker build -t todo-app .
 docker run -p 3000:3000 -v todo-data:/app/backend/data todo-app
 ```
 
-Configuration: `PORT` (default `3000`) and `DATA_FILE` (default `backend/data/todos.json`).
+### Configuration
+
+Settings come from environment variables and are validated with Zod at startup, so an invalid value stops the server with a clear error.
+
+| Variable    | Default           | Purpose                                                        |
+| ----------- | ----------------- | -------------------------------------------------------------- |
+| `PORT`      | `3000`            | Port for the API (and the built frontend in production)        |
+| `DATA_FILE` | `data/todos.json` | Where todos are stored; relative paths resolve from `backend/` |
+
+For local overrides, run `cp backend/.env.example backend/.env`. The server loads `backend/.env` if it exists, using Node's built-in `process.loadEnvFile` (no dotenv package needed), and real environment variables take precedence over it. The `.env` file is git-ignored and excluded from the Docker build. In Docker, pass settings with `-e PORT=8080` or `--env-file backend/.env`.
 
 ## Running the tests
 
