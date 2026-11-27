@@ -1,0 +1,10 @@
+packages:
+  - shared
+  - backend
+  - frontend
+
+# Supply-chain hardening (dependency install scripts are already blocked by default in pnpm 10).
+minimumReleaseAge: 1440 # skip versions published less than 24h ago
+engineStrict: true # refuse to install on the wrong Node version
+ignoredBuiltDependencies:
+  - esbuild # binary ships via optional platform packages; its postinstall is not needed
