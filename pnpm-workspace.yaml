@@ -2,6 +2,7 @@ packages:
   - shared
   - backend
   - frontend
+  - e2e
 
 # Supply-chain hardening (dependency install scripts are already blocked by default in pnpm 10).
 minimumReleaseAge: 1440 # skip versions published less than 24h ago

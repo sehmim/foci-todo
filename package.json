@@ -11,6 +11,7 @@
     "build": "pnpm --filter @todo/frontend build",
     "start": "pnpm --filter @todo/backend start",
     "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @todo/e2e e2e",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
