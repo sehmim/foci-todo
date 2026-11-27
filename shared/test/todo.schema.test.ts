@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createTodoSchema, updateTodoSchema } from '../src/todo.schema';
+import {
+  createTodoSchema,
+  isOverdue,
+  todayUtc,
+  updateTodoSchema,
+  type Todo,
+} from '../src/todo.schema';
 
 describe('createTodoSchema', () => {
   it('trims the title and leaves optional fields absent', () => {
@@ -48,5 +54,35 @@ describe('updateTodoSchema', () => {
 
   it.each(['id', 'createdAt', 'isCompleted'])('rejects the read-only field %s', (field) => {
     expect(updateTodoSchema.safeParse({ [field]: 'x' }).success).toBe(false);
+  });
+});
+
+describe('isOverdue', () => {
+  const today = '2026-11-27';
+  const todo = (overrides: Partial<Todo>): Todo => ({
+    id: 'a3bb189e-8bf9-4888-9912-ace4e6543002',
+    title: 'x',
+    description: null,
+    dueDate: null,
+    isCompleted: false,
+    createdAt: '2026-11-01T00:00:00.000Z',
+    ...overrides,
+  });
+
+  it.each([
+    { case: 'incomplete and due yesterday', overrides: { dueDate: '2026-11-26' }, expected: true },
+    { case: 'due today', overrides: { dueDate: today }, expected: false },
+    { case: 'without a due date', overrides: {}, expected: false },
+    {
+      case: 'completed and due yesterday',
+      overrides: { dueDate: '2026-11-26', isCompleted: true },
+      expected: false,
+    },
+  ])('is $expected when $case', ({ overrides, expected }) => {
+    expect(isOverdue(todo(overrides), today)).toBe(expected);
+  });
+
+  it('uses the UTC date as "today"', () => {
+    expect(todayUtc(new Date('2026-11-27T23:30:00-05:00'))).toBe('2026-11-28');
   });
 });
