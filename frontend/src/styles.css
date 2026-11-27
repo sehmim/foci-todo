@@ -1,0 +1,22 @@
+@import 'tailwindcss';
+
+/* Defaults for native controls, so components only carry layout utilities. */
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  label {
+    @apply grid gap-1 text-sm;
+  }
+
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    @apply rounded-md border border-gray-400/60 bg-transparent px-3 py-1.5 text-base aria-invalid:border-red-600;
+  }
+
+  button {
+    @apply cursor-pointer rounded-md border border-gray-400/60 px-3 py-1.5 hover:bg-gray-500/10;
+  }
+}
