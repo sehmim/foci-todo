@@ -1,28 +1,17 @@
 import type {
   ApiErrorBody,
   CreateTodoInput,
-  FieldError,
   ListTodosQuery,
   Todo,
   UpdateTodoInput,
 } from '@todo/shared';
-
-export class ApiError extends Error {
-  readonly status: number;
-  readonly details: FieldError[];
-
-  constructor(status: number, message: string, details: FieldError[] = []) {
-    super(message);
-    this.status = status;
-    this.details = details;
-  }
-}
+import { toSearchParams } from '../utils/filters';
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`/api/todos${path}`, init);
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
-    throw new ApiError(res.status, body?.error.message ?? res.statusText, body?.error.details);
+    throw new Error(body?.error.message ?? res.statusText);
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
@@ -34,11 +23,8 @@ const sendJson = (method: string, body: unknown): RequestInit => ({
 });
 
 export const todosApi = {
-  list(query: ListTodosQuery, signal?: AbortSignal) {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(query)) if (value) params.set(key, value);
-    return request<Todo[]>(`?${params}`, { signal });
-  },
+  list: (query: ListTodosQuery, signal?: AbortSignal) =>
+    request<Todo[]>(`?${toSearchParams(query)}`, { signal }),
   get: (id: string, signal?: AbortSignal) => request<Todo>(`/${id}`, { signal }),
   create: (input: CreateTodoInput) => request<Todo>('', sendJson('POST', input)),
   update: (id: string, changes: UpdateTodoInput) =>

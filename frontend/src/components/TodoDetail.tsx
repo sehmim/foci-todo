@@ -6,17 +6,26 @@ import { TodoForm } from './TodoForm';
 
 type Props = {
   id: string;
-  version: number;
+  refreshKey: number;
   onUpdate: (id: string, changes: UpdateTodoInput) => Promise<boolean>;
   onClose: () => void;
 };
 
-export function TodoDetail({ id, version, onUpdate, onClose }: Props) {
-  const { todo, error } = useTodo(id, version);
+export function TodoDetail({ id, refreshKey, onUpdate, onClose }: Props) {
+  const { todo, error } = useTodo(id, refreshKey);
   const [isEditing, setIsEditing] = useState(false);
   const headingId = useId();
 
-  if (error) return <ErrorMessage message={error} />;
+  if (error) {
+    return (
+      <div className="flex items-center gap-3">
+        <ErrorMessage message={error} />
+        <button type="button" onClick={onClose}>
+          Close
+        </button>
+      </div>
+    );
+  }
   if (!todo) return <p>Loading…</p>;
 
   async function handleSave(changes: UpdateTodoInput) {
@@ -30,12 +39,13 @@ export function TodoDetail({ id, version, onUpdate, onClose }: Props) {
       className="grid gap-4 rounded-lg border border-gray-400/60 p-4"
       aria-labelledby={headingId}
     >
+      <title>{`${todo.title} · Todos`}</title>
       <h2 id={headingId} className="text-xl font-semibold">
         {todo.title}
       </h2>
       {isEditing ? (
         <TodoForm
-          label="Edit todo"
+          ariaLabel="Edit todo"
           submitLabel="Save"
           initial={todo}
           onSubmit={handleSave}

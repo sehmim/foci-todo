@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { Todo } from '@todo/shared';
 import type { Express } from 'express';
 import request from 'supertest';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';
 import { InMemoryTodoRepository } from '../src/models/todo.repository';
 import { TodoService } from '../src/services/todo.service';
@@ -176,5 +179,61 @@ describe('error handling', () => {
     const res = await request(brokenApp).get('/api/todos').expect(500);
 
     expect(res.body).toEqual({ error: { message: 'Internal server error' } });
+  });
+
+  it('treats a badly encoded URL as a client error', async () => {
+    const res = await request(app).get('/api/todos/%E0%A4%A').expect(400);
+    expect(res.body.error.message).toEqual(expect.any(String));
+  });
+});
+
+describe('HTTP caching', () => {
+  it('answers a repeated GET with 304 Not Modified when nothing changed', async () => {
+    await createTodo();
+    const { etag } = (await request(app).get('/api/todos').expect(200)).headers;
+    expect(etag).toEqual(expect.any(String));
+    await request(app).get('/api/todos').set('If-None-Match', String(etag)).expect(304);
+  });
+});
+
+describe('GET /api/health', () => {
+  it('reports that the API is up', async () => {
+    await request(app).get('/api/health').expect(200, { status: 'ok' });
+  });
+});
+
+describe('serving the frontend', () => {
+  let webDir: string;
+  let web: Express;
+
+  beforeEach(async () => {
+    webDir = await mkdtemp(join(tmpdir(), 'web-'));
+    await mkdir(join(webDir, 'assets'));
+    await writeFile(join(webDir, 'index.html'), '<div id="root"></div>');
+    await writeFile(join(webDir, 'assets', 'index-3fa9c1.js'), 'console.log(1)');
+    web = createApp({
+      service: new TodoService(new InMemoryTodoRepository()),
+      frontendDir: webDir,
+    });
+  });
+
+  afterEach(() => rm(webDir, { recursive: true, force: true }));
+
+  it('returns the app shell for client-side routes but keeps API 404s as JSON', async () => {
+    const page = await request(web).get('/todos/123').expect(200).expect('Content-Type', /html/);
+    expect(page.text).toContain('<div id="root">');
+    await request(web).get('/api/nope').expect(404).expect('Content-Type', /json/);
+  });
+
+  it('caches hashed assets for a year but always revalidates index.html', async () => {
+    await request(web)
+      .get('/assets/index-3fa9c1.js')
+      .expect(200)
+      .expect('Cache-Control', 'public, max-age=31536000, immutable');
+    await request(web).get('/').expect(200).expect('Cache-Control', 'public, max-age=0');
+  });
+
+  it('returns 404 for a missing asset instead of the app shell', async () => {
+    await request(web).get('/assets/index-old.js').expect(404).expect('Content-Type', /json/);
   });
 });

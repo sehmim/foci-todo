@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Todo } from '@todo/shared';
@@ -27,11 +27,12 @@ beforeEach(async () => {
 
 afterEach(() => rm(dir, { recursive: true, force: true }));
 
-// Every TodoRepository must pass the same suite; this is what makes stores swappable.
+const makeEveryWriteFail = () => mkdir(`${file}.tmp`);
+
 describe.each<[string, () => Promise<TodoRepository>]>([
   ['InMemoryTodoRepository', async () => new InMemoryTodoRepository()],
   ['JsonFileTodoRepository', () => JsonFileTodoRepository.open(file)],
-])('%s contract', (_name, createRepository) => {
+])('%s meets the TodoRepository contract', (_name, createRepository) => {
   let repository: TodoRepository;
 
   beforeEach(async () => {
@@ -96,6 +97,19 @@ describe('JsonFileTodoRepository', () => {
 
     const reopened = await JsonFileTodoRepository.open(file);
     expect(await reopened.findAll()).toEqual(todos);
+  });
+
+  it('undoes the in-memory change when a write fails', async () => {
+    const repository = await JsonFileTodoRepository.open(file);
+    const kept = makeTodo({ title: 'kept' });
+    await repository.save(kept);
+    await makeEveryWriteFail();
+
+    await expect(repository.save(makeTodo({ title: 'ghost' }))).rejects.toThrow();
+    await expect(repository.save({ ...kept, title: 'renamed' })).rejects.toThrow();
+    await expect(repository.delete(kept.id)).rejects.toThrow();
+
+    expect(await repository.findAll()).toEqual([kept]);
   });
 
   it('creates missing parent directories', async () => {

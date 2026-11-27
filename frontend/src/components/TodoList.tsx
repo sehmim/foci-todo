@@ -1,13 +1,15 @@
 import { isOverdue, todayUtc, type Todo } from '@todo/shared';
+import { NavLink, useLocation } from 'react-router';
+import { cx } from '../utils/cx';
 
 type Props = {
   todos: Todo[];
-  onSelect: (id: string) => void;
   onToggle: (id: string, isCompleted: boolean) => void;
   onRemove: (id: string) => void;
 };
 
-export function TodoList({ todos, onSelect, onToggle, onRemove }: Props) {
+export function TodoList({ todos, onToggle, onRemove }: Props) {
+  const { search: currentFilters } = useLocation();
   if (todos.length === 0) return <p className="text-sm opacity-70">No todos to show.</p>;
 
   const today = todayUtc();
@@ -22,15 +24,18 @@ export function TodoList({ todos, onSelect, onToggle, onRemove }: Props) {
             onChange={(e) => onToggle(todo.id, e.target.checked)}
             aria-label={`Mark "${todo.title}" as completed`}
           />
-          <button
-            type="button"
-            className={`flex-1 border-0 p-0 text-left hover:bg-transparent hover:underline ${
-              todo.isCompleted ? 'line-through opacity-60' : ''
-            }`}
-            onClick={() => onSelect(todo.id)}
+          <NavLink
+            to={{ pathname: `/todos/${todo.id}`, search: currentFilters }}
+            className={({ isActive }) =>
+              cx(
+                'flex-1 hover:underline',
+                isActive && 'font-semibold',
+                todo.isCompleted && 'line-through opacity-60',
+              )
+            }
           >
             {todo.title}
-          </button>
+          </NavLink>
           {todo.dueDate && <span className="text-sm opacity-70">Due {todo.dueDate}</span>}
           {isOverdue(todo, today) && (
             <span className="text-sm font-medium text-red-600 dark:text-red-400">Overdue</span>

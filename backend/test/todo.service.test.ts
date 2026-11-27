@@ -7,14 +7,13 @@ import { TodoService } from '../src/services/todo.service';
 
 const NOW = new Date('2026-11-27T12:00:00.000Z');
 
-/** A clock that ticks one second per call, so createdAt values are distinct and ordered. */
-function createService() {
-  let ticks = 0;
-  return new TodoService(
-    new InMemoryTodoRepository(),
-    () => new Date(NOW.getTime() + ticks++ * 1000),
-  );
+function oneSecondPerCallClock(start: Date) {
+  let calls = 0;
+  return () => new Date(start.getTime() + calls++ * 1000);
 }
+
+const createService = () =>
+  new TodoService(new InMemoryTodoRepository(), oneSecondPerCallClock(NOW));
 
 async function seed(service: TodoService, ...inputs: CreateTodoInput[]) {
   for (const input of inputs) await service.create(input);

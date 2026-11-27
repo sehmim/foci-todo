@@ -1,12 +1,9 @@
 import type { Todo } from '@todo/shared';
 
-/** Storage port: services depend on this, never on a concrete store. */
 export interface TodoRepository {
   findAll(): Promise<Todo[]>;
   findById(id: string): Promise<Todo | undefined>;
-  /** Inserts a new todo or replaces the one with the same id. */
   save(todo: Todo): Promise<void>;
-  /** Resolves to false when no todo had that id. */
   delete(id: string): Promise<boolean>;
 }
 

@@ -1,15 +1,12 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { todoSchema, type Todo } from '@todo/shared';
+import { readFileIfExists, writeFileAtomically } from '../utils/files';
 import { InMemoryTodoRepository } from './todo.repository';
 
-/**
- * Serves reads from memory and writes the whole list to a JSON file after every change.
- * ponytail: single process only; implement TodoRepository on a database for multiple instances.
- */
 export class JsonFileTodoRepository extends InMemoryTodoRepository {
   private readonly filePath: string;
-  private writes: Promise<void> = Promise.resolve();
+  private writeQueue: Promise<void> = Promise.resolve();
 
   private constructor(filePath: string, todos: Todo[]) {
     super(todos);
@@ -18,44 +15,45 @@ export class JsonFileTodoRepository extends InMemoryTodoRepository {
 
   static async open(filePath: string): Promise<JsonFileTodoRepository> {
     await mkdir(dirname(filePath), { recursive: true });
-    return new JsonFileTodoRepository(filePath, await load(filePath));
+    const raw = await readFileIfExists(filePath);
+    return new JsonFileTodoRepository(filePath, raw === null ? [] : parseTodos(raw, filePath));
   }
 
   override async save(todo: Todo): Promise<void> {
+    const previous = this.todos.get(todo.id);
     await super.save(todo);
-    await this.persist();
+    await this.persistOrUndo(() => {
+      if (previous) this.todos.set(todo.id, previous);
+      else this.todos.delete(todo.id);
+    });
   }
 
   override async delete(id: string): Promise<boolean> {
-    const deleted = await super.delete(id);
-    if (deleted) await this.persist();
-    return deleted;
+    const previous = this.todos.get(id);
+    if (!previous) return false;
+    await super.delete(id);
+    await this.persistOrUndo(() => this.todos.set(id, previous));
+    return true;
   }
 
-  /**
-   * Writes are queued so they land in order, and each goes to a temp file that is then
-   * renamed, so a crash mid-write can never leave a half-written file behind.
-   */
-  private persist(): Promise<void> {
-    const json = JSON.stringify([...this.todos.values()], null, 2);
-    const tempPath = `${this.filePath}.tmp`;
-    const write = this.writes.then(async () => {
-      await writeFile(tempPath, json);
-      await rename(tempPath, this.filePath);
-    });
-    this.writes = write.catch(() => {}); // one failed write must not block the ones after it
+  private async persistOrUndo(undo: () => void): Promise<void> {
+    try {
+      await this.enqueueWrite();
+    } catch (error) {
+      undo();
+      throw error;
+    }
+  }
+
+  private enqueueWrite(): Promise<void> {
+    const snapshot = JSON.stringify([...this.todos.values()], null, 2);
+    const write = this.writeQueue.then(() => writeFileAtomically(this.filePath, snapshot));
+    this.writeQueue = write.catch(() => {});
     return write;
   }
 }
 
-async function load(filePath: string): Promise<Todo[]> {
-  let raw: string;
-  try {
-    raw = await readFile(filePath, 'utf8');
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
-    throw error;
-  }
+function parseTodos(raw: string, filePath: string): Todo[] {
   try {
     return todoSchema.array().parse(JSON.parse(raw));
   } catch (error) {

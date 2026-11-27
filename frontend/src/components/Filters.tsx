@@ -3,9 +3,14 @@ import {
   todoSortSchema,
   todoStatusSchema,
   type ListTodosQuery,
+  type SortOrder,
+  type TodoSort,
+  type TodoStatus,
 } from '@todo/shared';
 
-const LABELS: Record<string, string> = {
+type Option = TodoStatus | TodoSort | SortOrder;
+
+const LABELS: Record<Option, string> = {
   completed: 'Completed',
   incomplete: 'Incomplete',
   overdue: 'Overdue',
@@ -21,7 +26,6 @@ type Props = {
   onChange: (query: ListTodosQuery) => void;
 };
 
-/** Options come from the shared enums, so the UI can only send values the API accepts. */
 export function Filters({ query, onChange }: Props) {
   return (
     <div className="flex flex-wrap gap-4">
@@ -62,7 +66,7 @@ export function Filters({ query, onChange }: Props) {
   );
 }
 
-function Options({ values }: { values: readonly string[] }) {
+function Options({ values }: { values: readonly Option[] }) {
   return values.map((value) => (
     <option key={value} value={value}>
       {LABELS[value]}

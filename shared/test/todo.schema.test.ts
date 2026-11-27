@@ -34,6 +34,13 @@ describe('createTodoSchema', () => {
   it('rejects server-owned fields', () => {
     expect(createTodoSchema.safeParse({ title: 'x', isCompleted: true }).success).toBe(false);
   });
+
+  it('stores a blank description as null', () => {
+    expect(createTodoSchema.parse({ title: 'x', description: '   ' })).toEqual({
+      title: 'x',
+      description: null,
+    });
+  });
 });
 
 describe('updateTodoSchema', () => {

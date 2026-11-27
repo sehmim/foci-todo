@@ -23,7 +23,7 @@ export class TodoService {
     const todos = await this.repository.findAll();
     return todos
       .filter((todo) => matchesStatus(todo, status, today))
-      .sort((a, b) => compare(a[sort], b[sort], order));
+      .sort((a, b) => compareNullsLast(a[sort], b[sort], order));
   }
 
   async get(id: string): Promise<Todo> {
@@ -47,10 +47,9 @@ export class TodoService {
     const todo = await this.get(id);
     return this.save({
       ...todo,
-      title: changes.title ?? todo.title,
-      // undefined keeps the current value; null clears it.
-      description: changes.description === undefined ? todo.description : changes.description,
-      dueDate: changes.dueDate === undefined ? todo.dueDate : changes.dueDate,
+      title: withChange(todo.title, changes.title),
+      description: withChange(todo.description, changes.description),
+      dueDate: withChange(todo.dueDate, changes.dueDate),
     });
   }
 
@@ -70,6 +69,9 @@ export class TodoService {
 
 const notFound = (id: string) => new NotFoundError(`Todo ${id} not found`);
 
+const withChange = <T>(current: T, change: T | undefined): T =>
+  change === undefined ? current : change;
+
 function matchesStatus(todo: Todo, status: TodoStatus | undefined, today: string): boolean {
   if (status === 'completed') return todo.isCompleted;
   if (status === 'incomplete') return !todo.isCompleted;
@@ -77,8 +79,7 @@ function matchesStatus(todo: Todo, status: TodoStatus | undefined, today: string
   return true;
 }
 
-/** Sorts in the given order, except that missing values (no due date) always go last. */
-function compare(a: string | null, b: string | null, order: SortOrder): number {
+function compareNullsLast(a: string | null, b: string | null, order: SortOrder): number {
   if (a === b) return 0;
   if (a === null) return 1;
   if (b === null) return -1;

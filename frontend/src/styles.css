@@ -1,6 +1,5 @@
 @import 'tailwindcss';
 
-/* Defaults for native controls, so components only carry layout utilities. */
 @layer base {
   :root {
     color-scheme: light dark;

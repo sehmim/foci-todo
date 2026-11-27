@@ -11,7 +11,6 @@ import type { TodoService } from '../services/todo.service';
 
 type IdRequest = Request<{ id: string }>;
 
-/** HTTP only: validate input, call the service, choose the status code. */
 export function createTodoController(service: TodoService) {
   return {
     async list(req: Request, res: Response) {

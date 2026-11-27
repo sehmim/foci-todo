@@ -10,7 +10,6 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: devices['Desktop Chrome'] }],
-  // Runs the production build (API serving the SPA) against a throwaway data file.
   webServer: {
     command: 'pnpm build && pnpm start',
     cwd: '..',

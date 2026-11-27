@@ -1,4 +1,5 @@
 import {
+  blankToNull,
   createTodoSchema,
   toFieldErrors,
   type CreateTodoInput,
@@ -9,15 +10,14 @@ import { useState, type FormEvent } from 'react';
 import { ErrorMessage } from './ErrorMessage';
 
 type Props = {
-  /** Accessible name of the form. */
-  label: string;
+  ariaLabel: string;
   submitLabel: string;
   initial?: Todo;
   onSubmit: (input: CreateTodoInput) => Promise<boolean>;
   onCancel?: () => void;
 };
 
-export function TodoForm({ label, submitLabel, initial, onSubmit, onCancel }: Props) {
+export function TodoForm({ ariaLabel, submitLabel, initial, onSubmit, onCancel }: Props) {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [dueDate, setDueDate] = useState(initial?.dueDate ?? '');
@@ -27,11 +27,10 @@ export function TodoForm({ label, submitLabel, initial, onSubmit, onCancel }: Pr
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    // Same schema the API validates with, so client and server agree on what is valid.
     const result = createTodoSchema.safeParse({
       title,
-      description: description.trim() || null,
-      dueDate: dueDate || null,
+      description,
+      dueDate: blankToNull(dueDate),
     });
     if (!result.success) {
       setErrors(toFieldErrors(result.error));
@@ -47,7 +46,7 @@ export function TodoForm({ label, submitLabel, initial, onSubmit, onCancel }: Pr
   }
 
   return (
-    <form aria-label={label} className="grid gap-3" onSubmit={handleSubmit} noValidate>
+    <form aria-label={ariaLabel} className="grid gap-3" onSubmit={handleSubmit} noValidate>
       <label>
         Title
         <input

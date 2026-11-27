@@ -4,7 +4,6 @@ FROM node:24-alpine AS base
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /app
-# Manifests first so dependency layers stay cached until they change.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY shared/package.json shared/
 COPY backend/package.json backend/
@@ -27,4 +26,5 @@ USER node
 WORKDIR /app/backend
 EXPOSE 3000
 VOLUME /app/backend/data
+HEALTHCHECK --interval=10s --timeout=3s CMD wget -qO- "http://localhost:${PORT:-3000}/api/health" || exit 1
 CMD ["node", "--import", "tsx", "src/server.ts"]
